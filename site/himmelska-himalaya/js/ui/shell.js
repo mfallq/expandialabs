@@ -1,7 +1,7 @@
 // Header controls: the menu, trip dates, theme, offline status, your data and the about panel.
 import { $, html, toast, dateShort, dateLong, addDays, parseISO, download } from '../util.js';
 import { store } from '../store.js';
-import { TRIP } from '../data.js';
+import { TRIP, PLAN, PLANS, setPlan } from '../data.js';
 import { CREDITS } from '../content/guide.js';
 import { saveAll, isIOS, installed } from '../offline.js';
 
@@ -124,6 +124,23 @@ export function offlineDialog() {
   });
 }
 
+export function planDialog() {
+  const m = openModal(html`
+    <div class="stack">
+      <p class="eyebrow">Your trip</p>
+      <h2 class="h2" id="modal-title">Plan</h2>
+      <p class="muted">Day numbers, Today and the maps follow the plan. Dates, ticks and journal stay. Stages outside the plan are listed as optional under Days.</p>
+      <ul class="menu">
+        ${Object.values(PLANS).map((p) => html`<li><button type="button" data-plan="${p.id}"><b>${p.name}${p.id === PLAN.id ? ' ✓' : ''}</b><span>${p.short} · ${p.stages.length} days</span></button></li>`)}
+      </ul>
+      <div class="actions"><button class="btn" type="button" data-close>Close</button></div>
+    </div>`);
+  m.querySelectorAll('[data-plan]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.plan === PLAN.id) return closeModal();
+    setPlan(b.dataset.plan);
+  }));
+}
+
 export function dataDialog() {
   const m = openModal(html`
     <div class="stack">
@@ -174,6 +191,7 @@ export function menuDialog() {
       <h2 class="h2" id="modal-title">Menu</h2>
       <ul class="menu">
         <li><button type="button" data-m="dates"><b>Dates</b><span>${datesText()}</span></button></li>
+        <li><button type="button" data-m="plan"><b>Plan</b><span>${PLAN.name}</span></button></li>
         <li><button type="button" data-m="offline"><b>Offline</b><span data-offline-text>${offlineText()}</span></button></li>
         <li><button type="button" data-m="theme"><b>Theme</b><span id="menu-theme">${cap(store.state.settings.theme)}</span></button></li>
         <li><button type="button" data-m="sos"><b>Emergency</b><span>Signs, numbers, my position</span></button></li>
@@ -195,6 +213,7 @@ export function menuDialog() {
     m.removeEventListener('click', once);
     m._menuHandler = null;
     if (which === 'dates') datesDialog();
+    else if (which === 'plan') planDialog();
     else if (which === 'offline') offlineDialog();
     else if (which === 'sos') import('./emergency.js').then((x) => x.openEmergency());
     else if (which === 'data') dataDialog();

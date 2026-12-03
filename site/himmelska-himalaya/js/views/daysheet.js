@@ -1,13 +1,12 @@
-// The day sheet: one day, opened from any tab. The first screen holds the
+// The day sheet: one day (or optional stage), opened from any tab. The first screen holds the
 // numbers, what to know and the height profile; everything else is folded away.
-import { html, $, $$, metres, num, dateLong, clamp } from '../util.js';
+import { html, $, $$, metres, num, dateLong, clamp, haversine } from '../util.js';
 import { store } from '../store.js';
-import { data, TRIP, STOPS, PEAKS, day as dayOf, stopsOf, dateOf, walked } from '../data.js';
+import { TRIP, STOPS, PEAKS, OPTIONAL, day as dayOf, stage, legsOf, stopsOf, dateOf, walked } from '../data.js';
 import { KINDS } from '../content/itinerary.js';
 import { DETAILS, NOTE_LABELS } from '../content/details.js';
 import { drawDayStill } from '../terrain/scene.js';
 import { sunTimes, clock } from '../lib/sun.js';
-import { nearestOnTrack } from '../lib/track.js';
 
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 const facing = (az) => COMPASS[Math.round((((az % 360) + 360) % 360) / 45) % 8];
@@ -27,26 +26,47 @@ function verdict(scores) {
   return { tone: 'warn', text: `Score ${total}: severe. Go down now, with someone, and get medical help.` };
 }
 
-/** Height along the day's trail, with its stops marked. Empty for days without walking. */
-function profile(n) {
-  const pts = data.track.filter((p) => p.day === n);
+/** Height along a stage's trail, with its stops marked. Empty for stages without walking. */
+function profile(d) {
+  const pts = [];
+  let km = 0;
+  for (const leg of legsOf(d).filter((l) => l.mode === 'trek')) {
+    let drawn = 0;
+    for (let i = 1; i < leg.line.length; i++) drawn += haversine(leg.line[i - 1], leg.line[i]);
+    const scale = drawn > 0 ? leg.km / drawn : 1;
+    leg.line.forEach((p, i) => {
+      if (i > 0) km += haversine(leg.line[i - 1], p) * scale;
+      else if (pts.length) return; // the next leg starts where the last one ended
+      pts.push({ lon: p[0], lat: p[1], ele: p[2], km });
+    });
+  }
   if (pts.length < 2) return '';
   const W = 520, H = 220, L = 50, R = 16, T = 30, B = 42;
-  const km0 = pts[0].km, km1 = pts[pts.length - 1].km;
+  const km0 = 0, km1 = pts[pts.length - 1].km;
   const eles = pts.map((p) => p.ele);
   const lo = Math.floor(Math.min(...eles) / 100) * 100, hi = Math.ceil(Math.max(...eles) / 100) * 100;
-  const x = (km) => L + ((km - km0) / (km1 - km0 || 1)) * (W - L - R);
+  const x = (k) => L + ((k - km0) / (km1 - km0 || 1)) * (W - L - R);
   const y = (e) => T + (1 - (e - lo) / (hi - lo || 1)) * (H - T - B);
   const step = Math.max(1, Math.floor(pts.length / 200));
   const line = [];
   for (let i = 0; i < pts.length; i += step) line.push(`${x(pts[i].km).toFixed(1)},${y(pts[i].ele).toFixed(1)}`);
   line.push(`${x(km1).toFixed(1)},${y(pts[pts.length - 1].ele).toFixed(1)}`);
+  // Each stop at its first passing along the line (an out-and-back passes twice).
   const marks = [];
-  for (const id of stopsOf(n)) {
+  let from = 0;
+  for (const id of stopsOf(d)) {
     const s = STOPS[id];
-    const at = nearestOnTrack(data.track, s.lon, s.lat);
-    if (!at || at.dist > 0.6 || at.km < km0 - 0.05 || at.km > km1 + 0.05) continue;
-    marks.push({ name: s.name, km: Math.min(km1, Math.max(km0, at.km)), ele: at.ele });
+    let best = -1, bestD = 0.6;
+    for (let i = from; i < pts.length; i++) {
+      const dist = haversine([s.lon, s.lat], [pts[i].lon, pts[i].lat]);
+      if (dist < bestD) {
+        bestD = dist;
+        best = i;
+      }
+    }
+    if (best < 0) continue;
+    marks.push({ name: s.name, km: pts[best].km, ele: pts[best].ele });
+    from = best;
   }
   marks.sort((a, b) => a.km - b.km);
   let lastX = -999;
@@ -57,7 +77,7 @@ function profile(n) {
   });
   return html`
     <figure class="profile">
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Height along the day, from ${metres(pts[0].ele)} to ${metres(pts[pts.length - 1].ele)}">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Height along the stage, from ${metres(pts[0].ele)} to ${metres(pts[pts.length - 1].ele)}">
         <line class="grid-line" x1="${L}" x2="${W - R}" y1="${y(hi)}" y2="${y(hi)}"/><text class="axis" x="${L - 8}" y="${y(hi) + 5}" text-anchor="end">${num(hi)}</text>
         <line class="grid-line" x1="${L}" x2="${W - R}" y1="${y(lo)}" y2="${y(lo)}"/><text class="axis" x="${L - 8}" y="${y(lo) + 5}" text-anchor="end">${num(lo)}</text>
         <polygon class="area" points="${x(km0)},${y(lo)} ${line.join(' ')} ${x(km1)},${y(lo)}"/>
@@ -72,10 +92,20 @@ function profile(n) {
     </figure>`;
 }
 
-function render(n) {
-  const d = dayOf(n), x = DETAILS[n] || {}, date = dateOf(n), w = walked(n);
+/** The optional group a stage belongs to, and its neighbours there. */
+function optionalPlace(id) {
+  for (const g of OPTIONAL) {
+    const i = g.stages.findIndex((s) => s.id === id);
+    if (i >= 0) return { group: g, prev: g.stages[i - 1]?.id, next: g.stages[i + 1]?.id, index: i };
+  }
+  return null;
+}
+
+function render(d) {
+  const n = d.n, x = DETAILS[d.id] || {}, date = dateOf(n), w = walked(d);
+  const opt = n ? null : optionalPlace(d.id);
   const to = STOPS[d.to];
-  const entry = store.state.journal[n] || {};
+  const entry = store.state.journal[d.id] || {};
   const scores = entry.s || [0, 0, 0, 0];
   const sun = date ? sunTimes(date, to.lat, to.lon) : null;
   const notes = Object.entries(x.notes || {});
@@ -85,14 +115,18 @@ function render(n) {
 
   return html`
     <div class="sheet-bar">
-      <span class="sheet-pos">Day ${n} of ${TRIP.days}</span>
-      <button class="btn btn-sm" type="button" data-go="${n - 1}" aria-label="Previous day"${n <= 1 ? ' disabled' : ''}>‹</button>
-      <button class="btn btn-sm" type="button" data-go="${n + 1}" aria-label="Next day"${n >= TRIP.days ? ' disabled' : ''}>›</button>
+      <span class="sheet-pos">${n ? `Day ${n} of ${TRIP.days}` : 'Optional stage'}</span>
+      ${n
+        ? html`<button class="btn btn-sm" type="button" data-go="${n - 1}" aria-label="Previous day"${n <= 1 ? ' disabled' : ''}>‹</button>
+      <button class="btn btn-sm" type="button" data-go="${n + 1}" aria-label="Next day"${n >= TRIP.days ? ' disabled' : ''}>›</button>`
+        : html`<button class="btn btn-sm" type="button" data-stage="${opt?.prev || ''}" aria-label="Previous stage"${opt?.prev ? '' : ' disabled'}>‹</button>
+      <button class="btn btn-sm" type="button" data-stage="${opt?.next || ''}" aria-label="Next stage"${opt?.next ? '' : ' disabled'}>›</button>`}
       <button class="btn btn-sm" type="button" data-close>Close</button>
     </div>
     <div class="sheet-body">
       <section class="sheet-top">
         <p class="eyebrow">${KINDS[d.kind]}${date ? ' · ' + dateLong(date) : ''}</p>
+        ${opt ? html`<p class="small muted"><b>${opt.group.title}.</b> ${opt.group.note}</p>` : ''}
         <h2 class="sheet-title" id="day-dialog-title">${d.title}</h2>
         <dl class="kv sheet-meta">
           <div><dt>Distance</dt><dd>${d.km}</dd></div>
@@ -103,7 +137,7 @@ function render(n) {
         </dl>
         <h3 class="h4">Know this</h3>
         <ul class="bullets know">${key.map((k) => html`<li>${k}</li>`)}</ul>
-        ${profile(n)}
+        ${profile(d)}
         ${sun
           ? html`<p class="small muted">Light at ${to.name}: first light ${clock(sun.dawn)}, sunrise ${clock(sun.sunrise)}, sunset ${clock(sun.sunset)}, dark by ${clock(sun.dusk)}. Nepal time, flat horizon: in a valley the sun comes later and goes earlier.</p>`
           : html`<p class="small faint">Set your arrival date in the menu for sunrise and sunset.</p>`}
@@ -116,7 +150,7 @@ function render(n) {
             ${x.thread.map((t, i) => html`<div class="card"><small class="idx">0${i + 1}</small><h4 class="h4">${t.label}</h4><p class="muted">${t.text}</p><ul class="bullets">${t.points.map((p) => html`<li>${p}</li>`)}</ul></div>`)}
           </div>`) : ''}
         ${x.paces ? fold('s-paces', 'Options', 'easier, normal, longer', html`<div class="grid three paces">${x.paces.map((p) => html`<div class="card"><h4 class="h4">${p.label}</h4><p class="muted small">${p.text}</p></div>`)}</div>`) : ''}
-        ${x.stops ? fold('s-stops', 'Stops', `${x.stops.length} places`, html`
+        ${x.stops ? fold('s-stops', 'Stops', `${x.stops.length} place${x.stops.length === 1 ? "" : "s"}`, html`
           <div class="grid two">${x.stops.map((s) => html`<div class="card"><h4 class="h4">${s.name}</h4><p class="muted">${s.text}</p><p class="small"><b>On the ground:</b> <span class="muted">${s.field}</span></p><p class="small"><b>A frame to look for:</b> <span class="muted">${s.frame}</span></p></div>`)}</div>`) : ''}
         ${fold('s-bring', 'Bring', 'wear, pack, ask', html`
           <div class="grid three">
@@ -149,17 +183,23 @@ function render(n) {
           </div>`)}
       </div>
 
-      <div class="toolbar">
+      ${n
+        ? html`<div class="toolbar">
         <button class="btn" type="button" data-go="${n - 1}"${n <= 1 ? ' disabled' : ''}>‹ Day ${Math.max(1, n - 1)}</button>
         <button class="btn" type="button" data-close>Close</button>
         <button class="btn" type="button" data-go="${n + 1}"${n >= TRIP.days ? ' disabled' : ''}>Day ${Math.min(TRIP.days, n + 1)} ›</button>
-      </div>
+      </div>`
+        : html`<div class="toolbar">
+        <button class="btn" type="button" data-stage="${opt?.prev || ''}"${opt?.prev ? '' : ' disabled'}>‹ Previous</button>
+        <button class="btn" type="button" data-close>Close</button>
+        <button class="btn" type="button" data-stage="${opt?.next || ''}"${opt?.next ? '' : ' disabled'}>Next ›</button>
+      </div>`}
     </div>`;
 }
 
 let wired = false;
 let pushed = false; // we added a history entry, so Back should close the sheet
-const sheetHash = () => /^#\/days\/\d+/.test(location.hash);
+const sheetHash = () => /^#\/days\/[\w-]+/.test(location.hash);
 
 function wire(dlg) {
   if (wired) return;
@@ -168,10 +208,12 @@ function wire(dlg) {
     if (e.target === dlg || e.target.closest('[data-close]')) return dlg.close();
     const go = e.target.closest('[data-go]');
     if (go && !go.disabled) return openDay(Number(go.dataset.go));
+    const st = e.target.closest('[data-stage]');
+    if (st && !st.disabled && st.dataset.stage) return openStage(st.dataset.stage);
   });
   dlg.addEventListener('input', (e) => {
-    const n = Number(dlg.dataset.day);
-    const entry = { ...(store.state.journal[n] || {}) };
+    const id = dlg.dataset.stage;
+    const entry = { ...(store.state.journal[id] || {}) };
     if (e.target.id === 'sheet-note') entry.note = e.target.value;
     else if (e.target.dataset.symptom !== undefined) {
       entry.s = $$('[data-symptom]', dlg).map((s) => Number(s.value));
@@ -179,7 +221,7 @@ function wire(dlg) {
       el.textContent = v.text;
       el.className = 'chip ' + v.tone;
     } else return;
-    store.set('journal', { [n]: entry });
+    store.set('journal', { [id]: entry });
   });
   dlg.addEventListener('close', () => {
     if (pushed) {
@@ -189,24 +231,37 @@ function wire(dlg) {
   });
   // Drawn when the fold opens: the still is large and most people never open it.
   dlg.addEventListener('toggle', (e) => {
-    if (e.target.id === 's-view' && e.target.open) drawDayStill($('#sheet-still', dlg), Number(dlg.dataset.day), { zoom: 0.92 });
+    if (e.target.id === 's-view' && e.target.open) drawDayStill($('#sheet-still', dlg), Number(dlg.dataset.day) || dlg.dataset.stage, { zoom: 0.92 });
   }, true);
 }
 
-export function openDay(n) {
-  n = clamp(Math.round(n), 1, TRIP.days);
+function show(d, path) {
   const dlg = $('#day-dialog');
   wire(dlg);
-  const path = `#/days/${n}`;
   if (!dlg.open && !sheetHash()) {
     history.pushState(null, '', path);
     pushed = true;
   } else history.replaceState(null, '', path);
-  dlg.dataset.day = n;
-  dlg.innerHTML = String(render(n));
+  dlg.dataset.day = d.n;
+  dlg.dataset.stage = d.id;
+  dlg.innerHTML = String(render(d));
   if (!dlg.open) dlg.showModal();
   dlg.scrollTop = 0;
+}
+
+/** Open the sheet for a day of the plan. */
+export function openDay(n) {
+  n = clamp(Math.round(n), 1, TRIP.days);
+  show(dayOf(n), `#/days/${n}`);
   if (store.state.day !== n) store.set('day', n);
+}
+
+/** Open the sheet for any stage: a day of the plan, or an optional one. */
+export function openStage(id) {
+  const d = stage(id);
+  if (!d) return;
+  if (d.n) return openDay(d.n);
+  show(d, `#/days/${id}`);
 }
 
 export function closeDay() {

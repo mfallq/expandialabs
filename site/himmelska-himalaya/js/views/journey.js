@@ -1,7 +1,7 @@
 // "Journey": a globe with the way to Kathmandu, and the trip from door to door.
 import { html, $, $$, haversine, num, clamp, dateShort, prefersReducedMotion } from '../util.js';
 import { store } from '../store.js';
-import { TRIP, dateOf } from '../data.js';
+import { TRIP, PLAN, dateOf } from '../data.js';
 import { HOMES, HUBS, DOOR_TO_DOOR } from '../content/guide.js';
 import { openDay } from './daysheet.js';
 
@@ -247,7 +247,7 @@ export async function mount(root) {
         <div class="daychip"><span>The journey atlas</span><small id="j-dates"></small></div>
         <div class="hero-copy" style="width:min(520px,100% - 40px)">
           <h1 class="display">Around<br><em>Annapurna</em>.</h1>
-          <p class="text">From your front door to ${num(TRIP.highPoint)} metres and home again. ${TRIP.days} days, about ${TRIP.walkKm} km on foot, between rice terraces, ice and high desert.</p>
+          <p class="text">From your front door to ${num(TRIP.highPoint)} metres. ${TRIP.days} days, about ${TRIP.walkKm} km on foot, between rice terraces, ice and high desert.</p>
           <div class="chips">
             <a class="btn btn-primary btn-caps" href="#/map">Enter the Himalaya ↗</a>
             <a class="btn btn-caps" href="#/days">See the days</a>
@@ -255,9 +255,9 @@ export async function mount(root) {
           <div class="legs">
             <div><small>Start</small><b id="j-home-name">Home</b></div>
             <div><small>Nepal</small><b>Kathmandu</b></div>
-            <div><small>Trailhead</small><b>Jagat</b></div>
+            <div><small>Trailhead</small><b>${TRIP.start}</b></div>
             <div><small>${num(TRIP.highPoint)} m</small><b>Thorong La</b></div>
-            <div><small>The lake</small><b>Pokhara</b></div>
+            <div><small>The end</small><b>${TRIP.walkEnd}</b></div>
           </div>
         </div>
         <div class="flightcard">
@@ -281,16 +281,16 @@ export async function mount(root) {
             <h2 class="h2">Every stage,<br>door to door.</h2>
             <p class="lede">Flights, roads and trail in one place. The plan keeps a spare day at each end, because mountain weather does not read schedules.</p>
             <div class="stats">
-              <div class="stat"><b>${TRIP.days}</b><span>days, Kathmandu to Kathmandu</span></div>
+              <div class="stat"><b>${TRIP.days}</b><span>days, Kathmandu to ${TRIP.end}</span></div>
               <div class="stat"><b>${num(TRIP.highPoint)}</b><span>metres at Thorong La</span></div>
               <div class="stat"><b>${TRIP.walkKm}</b><span>km on foot</span></div>
             </div>
-            <div class="card callout"><h3 class="h3">The Himalaya, in relief</h3><p class="muted small">Open the 3D relief to follow the route stage by stage from Jagat over the pass to Poon Hill. It works without a connection.</p><div><a class="btn" href="#/map">Open the relief ↗</a></div></div>
+            <div class="card callout"><h3 class="h3">The Himalaya, in relief</h3><p class="muted small">Open the 3D relief to follow the route stage by stage from ${TRIP.start} over the pass to ${TRIP.walkEnd}. It works without a connection.</p><div><a class="btn" href="#/map">Open the relief ↗</a></div></div>
           </div>
           <div>
             <p class="eyebrow dim" style="margin-bottom:22px">From door to door</p>
             <ol class="timeline">
-              ${DOOR_TO_DOOR.map((leg) => html`<li><p class="when" data-when="${leg.when}" data-day="${leg.day || ''}"></p><p class="what">${leg.what}</p><p class="muted small">${leg.text}</p>${leg.day ? html`<button class="linkbtn" type="button" data-open="${leg.day}" style="margin-top:8px;color:var(--accent)">Open day ${leg.day} ↗</button>` : ''}</li>`)}
+              ${(DOOR_TO_DOOR[PLAN.id] || []).map((leg) => html`<li><p class="when" data-when="${leg.when}" data-day="${leg.day || ''}"></p><p class="what">${leg.what}</p><p class="muted small">${leg.text}</p>${leg.day ? html`<button class="linkbtn" type="button" data-open="${leg.day}" style="margin-top:8px;color:var(--accent)">Open day ${leg.day} ↗</button>` : ''}</li>`)}
             </ol>
           </div>
         </div>

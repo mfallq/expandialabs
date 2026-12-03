@@ -779,3 +779,11 @@ main { padding-top: calc(var(--topbar-h) + var(--safe-top)); }
 .sos-row .btn { min-height: 46px; }
 .sos-coords { font: 400 26px/1.2 var(--serif); }
 .modal[open] { max-height: calc(100% - 24px); }
+
+/* ---------- 12. Plans and optional stages ---------- */
+.planseg { justify-self: start; flex-wrap: wrap; }
+.planseg button { min-height: 44px; }
+.optgroup { display: grid; gap: 10px; }
+.optgroup + .optgroup { margin-top: 28px; }
+.dayrow.is-optional { border-style: dashed; background: transparent; }
+.dayrow.is-optional .n { color: var(--fg-3); }

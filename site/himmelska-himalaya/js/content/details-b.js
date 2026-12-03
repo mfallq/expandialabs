@@ -266,7 +266,7 @@ export const DETAILS_B = {
       { name: 'The Prithvi Highway', text: 'The road that ties Kathmandu to Pokhara, named after the king who unified Nepal.', field: 'Bus stops for tea and lunch are fixed. Carry water and your own snacks.', frame: 'The river from the left-hand windows.' },
     ],
     stories: [
-      { title: 'The circle closes', text: 'The road passes Dumre, where you turned north on day 3. The loop you walked around the Annapurnas lies entirely to your left as you drive east.' },
+      { title: 'The circle closes', text: 'The road passes Dumre, where you turned north on the way in. The loop you walked around the Annapurnas lies entirely to your left as you drive east.' },
     ],
     wear: ['Travel clothes.'],
     pack: ['Passport, ticket, water, snacks.'],

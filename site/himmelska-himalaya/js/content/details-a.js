@@ -42,7 +42,7 @@ export const DETAILS_A = {
       { label: 'Evening', text: 'Pack two bags: the duffel for the porter and the day pack you carry. Leave city clothes at the hotel.', points: ['Charge everything. Weigh the duffel.', 'Early night: tomorrow’s road is long.'] },
     ],
     paces: [
-      { label: 'Low energy', text: 'Do the permit and the kit check, then rest. The sights will still be here on day 18.' },
+      { label: 'Low energy', text: 'Do the permit and the kit check, then rest. The sights will still be here on your last day.' },
       { label: 'Normal pace', text: 'Papers and kit by lunch, Swayambhunath in the late afternoon.' },
       { label: 'With energy to spare', text: 'Add Patan Durbar Square and its museum, one of the best in South Asia.' },
     ],

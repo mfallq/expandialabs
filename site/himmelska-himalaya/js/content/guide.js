@@ -272,8 +272,16 @@ export const HOMES = [
   { id: 'nrt', name: 'Tokyo', lon: 140.39, lat: 35.77 },
 ];
 
-export const DOOR_TO_DOOR = [
-  { when: 'Before day 1', what: 'Home → Kathmandu', text: 'Tribhuvan International is Nepal’s main gateway. Most long-haul routes connect through Delhi, the Gulf, Istanbul or south-east Asia. Land with a day in hand: bags sometimes arrive a flight later.' },
+// The trip from door to door, per plan (see itinerary.js).
+const HOME_TO_KTM = { when: 'Before day 1', what: 'Home → Kathmandu', text: 'Tribhuvan International is Nepal’s main gateway. Most long-haul routes connect through Delhi, the Gulf, Istanbul or south-east Asia. Land with a day in hand: bags sometimes arrive a flight later.' };
+const DOOR_TILICHO = [
+  HOME_TO_KTM,
+  { when: 'Day 3', what: 'Kathmandu → Besisahar → Dharapani', text: 'About 175 km to Besisahar by bus or car, then a jeep up the Marsyangdi road to Dharapani. A long day: 9–11 hours.', day: 3 },
+  { when: 'Days 4–13', what: 'On foot by Tilicho Lake and over Thorong La', text: 'Dharapani to Manang, an acclimatisation day, three days to Tilicho Lake (4,919 m) and back to the main trail, then Thorong La (5,416 m) on day 13. About 115 km on foot.', day: 4 },
+  { when: 'After day 13', what: 'Muktinath → Pokhara → home', text: 'The plan ends at Muktinath. Jeeps run down to Jomsom, and buses and jeeps on to Pokhara, most of a day. From Jomsom there are 20-minute morning flights to Pokhara when the weather allows. With more time, walk on: see the optional stages under Days.' },
+];
+const DOOR_FULL = [
+  HOME_TO_KTM,
   { when: 'Day 3', what: 'Kathmandu → Besisahar → Jagat', text: 'About 175 km to Besisahar by bus or car (6–7 hours), then a shared jeep up the Marsyangdi road. You can ride further, to Dharapani or Chame, and save a day or two of walking.', day: 3 },
   { when: 'Days 4–12', what: 'On foot over Thorong La', text: 'Jagat to Jomsom on the trail, with an acclimatisation day in Manang. About 115 km, with the pass at 5,416 m on day 11.', day: 4 },
   { when: 'Day 13', what: 'Jomsom → Tatopani', text: 'A short walk to Marpha, then bus or jeep down the Kali Gandaki. The alternative is a 20-minute morning flight from Jomsom to Pokhara, which ends the trek here when the weather allows it.', day: 13 },
@@ -281,9 +289,17 @@ export const DOOR_TO_DOOR = [
   { when: 'Day 17', what: 'Pokhara → Kathmandu', text: 'A 25-minute flight or a 7–9 hour tourist bus. Flights are frequently delayed, so do not connect to an international departure the same day.', day: 17 },
   { when: 'After day 18', what: 'Kathmandu → home', text: 'A full buffer day before the flight home protects you from a late domestic flight, a blocked road or a slow pass crossing.' },
 ];
+export const DOOR_TO_DOOR = { tilicho: DOOR_TILICHO, full: DOOR_FULL };
 
-export const VARIANTS = [
-  { title: 'Shorter: ride further, fly out', text: 'Take the jeep to Chame on day 3 and fly Jomsom → Pokhara after the pass. That is about 12 days Kathmandu to Kathmandu, with the same acclimatisation.' },
-  { title: 'Longer: Tilicho Lake', text: 'From Manang, a three-day detour by Khangsar and Tilicho Base Camp to the lake at 4,919 m. It adds height slowly and rejoins the main trail at Yak Kharka.' },
-  { title: 'Gentler on the body', text: 'Sleep in Lower Pisang instead of Upper Pisang, and add a second night in Chame or at Yak Kharka. Both keep the nightly gain under 500 m.' },
-];
+export const VARIANTS = {
+  tilicho: [
+    { title: 'Shorter: skip Tilicho', text: 'Walk straight from Manang to Yak Kharka. Three days less, with the same pass. This is the full circuit’s route.' },
+    { title: 'Longer: the full circuit', text: 'Start on foot from Jagat, and after Muktinath walk on to Jomsom, Poon Hill and Pokhara. See the optional stages, or switch plan.' },
+    { title: 'Gentler on the body', text: 'Sleep in Lower Pisang instead of Upper Pisang, or in Khangsar on the way to Shree Kharka. Both keep the nightly gain under 500 m.' },
+  ],
+  full: [
+    { title: 'Shorter: ride further, fly out', text: 'Take the jeep to Chame on day 3 and fly Jomsom → Pokhara after the pass. That is about 12 days Kathmandu to Kathmandu, with the same acclimatisation.' },
+    { title: 'Longer: Tilicho Lake', text: 'From Manang, a three-day detour by Khangsar and Tilicho Base Camp to the lake at 4,919 m. It adds height slowly and rejoins the main trail at Yak Kharka.' },
+    { title: 'Gentler on the body', text: 'Sleep in Lower Pisang instead of Upper Pisang, and add a second night in Chame or at Yak Kharka. Both keep the nightly gain under 500 m.' },
+  ],
+};

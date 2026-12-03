@@ -137,7 +137,8 @@ export function paintLandcover(dem, scale = 2, { shaded = false } = {}) {
 }
 
 /** Draw every leg onto a canvas that covers the grid's bounding box. */
-export function drawRoute(ctx, dem, legs, selectedDay, W, H, { scale = 1 } = {}) {
+/** selected: a day number of the plan or a stage id. Stages outside the plan (day 0) are drawn faint. */
+export function drawRoute(ctx, dem, legs, selected, W, H, { scale = 1 } = {}) {
   const { west, east, south, north } = dem.bbox;
   const X = (lon) => ((lon - west) / (east - west)) * W;
   const Y = (lat) => ((north - lat) / (north - south)) * H;
@@ -150,9 +151,10 @@ export function drawRoute(ctx, dem, legs, selectedDay, W, H, { scale = 1 } = {})
   const s = (W / 2048) * scale;
   for (const pass of ['casing', 'core', 'selected']) {
     for (const leg of legs) {
-      const sel = leg.day === selectedDay;
+      const sel = (leg.day && leg.day === selected) || leg.stage === selected;
       const drive = leg.mode !== 'trek';
       if (pass === 'selected' && !sel) continue;
+      ctx.globalAlpha = !leg.day && !sel ? 0.45 : 1;
       trace(leg.line);
       ctx.setLineDash(drive ? [9 * s, 9 * s] : []);
       if (pass === 'casing') {
@@ -174,6 +176,7 @@ export function drawRoute(ctx, dem, legs, selectedDay, W, H, { scale = 1 } = {})
     }
   }
   ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
 }
 
 /** Credit for assets/terrain/satellite.jpg (built by tools/satellite.html). */

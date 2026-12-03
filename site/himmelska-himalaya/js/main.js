@@ -1,11 +1,11 @@
 // Boot: load the data, wire the header and tabs, and show the view in the URL.
-import { loadData, TRIP } from './data.js';
+import { loadData, TRIP, STAGES } from './data.js';
 import { store } from './store.js';
 import { initShell, setOffline } from './ui/shell.js';
 import { start as startOffline } from './offline.js';
 import { tripState } from './lib/tripday.js';
 import { $, $$ } from './util.js';
-import { openDay, closeDay } from './views/daysheet.js';
+import { openDay, openStage, closeDay } from './views/daysheet.js';
 
 const loaders = {
   today: () => import('./views/today.js'),
@@ -51,6 +51,7 @@ function route() {
   show(name).then(() => {
     const n = Number(arg);
     if (name === 'days' && n >= 1 && n <= TRIP.days) openDay(n);
+    else if (name === 'days' && arg && STAGES[arg]) openStage(arg);
     else closeDay();
     if (name === 'map' && arg === 'here') mounted.get('map')?.locate?.();
   });

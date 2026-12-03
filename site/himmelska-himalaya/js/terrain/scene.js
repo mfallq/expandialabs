@@ -3,7 +3,7 @@
 import { getDem } from './dem.js';
 import { Relief } from './relief.js';
 import { paintLandcover, drawRoute } from './paint.js';
-import { data, day as dayOf, STOPS } from '../data.js';
+import { data, day as dayOf, stage, STOPS } from '../data.js';
 import { store } from '../store.js';
 
 let pending = null;
@@ -74,9 +74,9 @@ export function repaint(scene, dayNumber) {
   scene.paintedDay = dayNumber;
 }
 
-/** Camera for a day, as the renderer wants it. */
+/** Camera for a day number or a stage id, as the renderer wants it. */
 export function cameraOf(n) {
-  const cam = dayOf(n).cam;
+  const cam = (typeof n === 'string' ? stage(n) : dayOf(n)).cam;
   const [lon, lat] = typeof cam.at === 'string' ? [STOPS[cam.at].lon, STOPS[cam.at].lat] : cam.at;
   return { lon, lat, az: cam.az, pitch: cam.pitch, dist: cam.dist };
 }

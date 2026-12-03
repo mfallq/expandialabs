@@ -1,7 +1,7 @@
 // "Altitude": sleeping heights, the walk in profile, and what thin air asks of you.
 import { html, raw, $, $$, metres, dateShort, num } from '../util.js';
 import { store } from '../store.js';
-import { data, DAYS, TRIP, STOPS, dateOf } from '../data.js';
+import { data, DAYS, TRIP, STOPS, PLAN, dateOf } from '../data.js';
 import { ALTITUDE_CARDS, ALTITUDE_RULES } from '../content/guide.js';
 import { openDay } from './daysheet.js';
 
@@ -81,6 +81,14 @@ function nights() {
   return rows;
 }
 
+/** One sentence on the nights above the guideline, for whichever plan is chosen. */
+function overLine() {
+  const over = nights().filter((r) => r.flag);
+  if (!over.length) return 'No night goes over the line.';
+  const list = over.map((r) => `day ${r.d.n}, ${STOPS[r.d.to].name} (+${num(r.gain)} m)`).join(' and ');
+  return `${over.length === 1 ? 'One night goes' : `${['Two', 'Three', 'Four'][over.length - 2] || over.length} nights go`} over the line: ${list}. Walk slowly and say so at the first headache. To stay within the guideline, see Gentler on the body under Days.`;
+}
+
 export async function mount(root) {
   const draw = () => {
     const n = store.state.day, d = DAYS[n - 1], date = dateOf(n);
@@ -100,9 +108,9 @@ export async function mount(root) {
             <div class="legend"><span><i></i>Sleeping altitude</span><span><i class="dash"></i>Highest point of the day</span></div>
           </div>
           <div class="card chartcard" style="margin-top:16px">
-            <header><h2 class="h3">The walk in profile</h2><span class="chip">${Math.round(data.trackKm)} km · Jagat to Nayapul</span></header>
+            <header><h2 class="h3">The walk in profile</h2><span class="chip">${Math.round(data.trackKm)} km · ${TRIP.start} to ${TRIP.walkEnd}</span></header>
             <div class="chart${narrow ? ' narrow' : ''}" id="a-profile">${profileChart(n, narrow)}</div>
-            <p class="small faint" style="margin-top:8px">Walking days only, by distance along the mapped trail. Heights are pinned to the published altitude of each village, with the shape in between taken from an elevation model, so treat small bumps as approximate. The drop between days 13 and 14 is the road down the Kali Gandaki.</p>
+            <p class="small faint" style="margin-top:8px">Walking days only, by distance along the mapped trail. Heights are pinned to the published altitude of each village, with the shape in between taken from an elevation model, so treat small bumps as approximate.${PLAN.id === 'full' ? ' The drop between days 13 and 14 is the road down the Kali Gandaki.' : ''}</p>
           </div>
         </section>
 
@@ -133,7 +141,7 @@ export async function mount(root) {
             ${nights().map(({ d: day, gain, flag }) => html`<li class="${flag ? 'flag' : ''}"><b>Day ${day.n}</b><span>${STOPS[day.to].name} · ${metres(day.sleep)}</span><span class="chip ${flag ? 'warn' : gain <= 0 ? 'ice' : ''}">${gain > 0 ? '+' : gain < 0 ? '−' : ''}${num(Math.abs(gain))} m${flag ? ' · above the guideline' : gain === 0 ? ' · rest' : ''}</span></li>`)}
           </ul>
           <div class="card callout" style="margin-top:16px">
-            <p class="muted">Two nights go over the line. Day 6 jumps 630 m to 3,300 m, followed by two nights at 3,540 m. Day 9 gains about 510 m. To stay within the guideline, sleep in Lower Pisang on day 6, or add a night in Chame. Add a second night at Yak Kharka if anyone is slow to adjust.</p>
+            <p class="muted">${overLine()}</p>
           </div>
           <div class="card" style="margin-top:16px">
             <h3 class="h3">Five rules</h3>

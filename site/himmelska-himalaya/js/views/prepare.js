@@ -2,11 +2,11 @@
 // know on the trail, how to get there, the journal and the sources.
 import { html, $, $$, dateShort, dateLong, daysBetween, download, toast, metres } from '../util.js';
 import { store } from '../store.js';
-import { DAYS, TRIP, STOPS, dateOf } from '../data.js';
+import { DAYS, TRIP, STOPS, PLAN, OPTIONAL, dateOf } from '../data.js';
 import { PRACTICAL_CARDS, TOWNS, SEASONS, ALERTS, CULTURE, PHONE, CHECKLIST, SOURCES, CREDITS, DOOR_TO_DOOR } from '../content/guide.js';
 import { buildGpx } from '../lib/gpx.js';
 import { datesDialog } from '../ui/shell.js';
-import { openDay } from './daysheet.js';
+import { openDay, openStage } from './daysheet.js';
 
 const TOTAL = CHECKLIST.reduce((n, g) => n + g.items.length, 0);
 const TABS = [
@@ -57,9 +57,15 @@ function checklistPanel(query, filter) {
   });
 }
 
+// Every stage of the plan, then the optional ones, that has something written.
+const stagesWritten = () => {
+  const journal = store.state.journal;
+  return [...DAYS, ...OPTIONAL.flatMap((g) => g.stages)].filter((d) => journal[d.id]?.note?.trim() || journal[d.id]?.s?.some(Boolean));
+};
+
 function journalPanel() {
   const journal = store.state.journal;
-  const written = DAYS.filter((d) => journal[d.n]?.note?.trim() || journal[d.n]?.s?.some(Boolean));
+  const written = stagesWritten();
   return html`
     <p class="muted" style="max-width:70ch">Write in the Journal fold on each day. It stays on this phone. Save a backup in the menu before you change phone.</p>
     <div class="chips" style="margin:14px 0 20px">
@@ -68,9 +74,9 @@ function journalPanel() {
     </div>
     ${written.length
       ? written.map((d) => {
-          const e = journal[d.n];
+          const e = journal[d.id];
           const score = e.s ? e.s.reduce((a, b) => a + b, 0) : null;
-          return html`<div class="card" style="margin-bottom:10px"><div class="toolbar"><h4 class="h4">Day ${d.n} · ${d.route}</h4><button class="linkbtn" type="button" data-open-day="${d.n}">Open</button></div>
+          return html`<div class="card" style="margin-bottom:10px"><div class="toolbar"><h4 class="h4">${d.n ? `Day ${d.n}` : 'Optional'} · ${d.route}</h4><button class="linkbtn" type="button" data-open-stage="${d.id}">Open</button></div>
             ${e.note ? html`<p class="muted" style="white-space:pre-wrap">${e.note}</p>` : ''}
             ${score !== null ? html`<p class="small faint">Evening altitude check: ${score} of 12</p>` : ''}</div>`;
         })
@@ -79,12 +85,11 @@ function journalPanel() {
 
 function exportJournal() {
   const journal = store.state.journal;
-  const lines = ['Annapurna Circuit: journal', ''];
-  for (const d of DAYS) {
-    const e = journal[d.n];
-    if (!e?.note?.trim() && !e?.s?.some(Boolean)) continue;
+  const lines = [`Annapurna: journal (${PLAN.name})`, ''];
+  for (const d of stagesWritten()) {
+    const e = journal[d.id];
     const date = dateOf(d.n);
-    lines.push(`Day ${d.n}${date ? ' · ' + dateLong(date) : ''} · ${d.title}`);
+    lines.push(`${d.n ? `Day ${d.n}` : 'Optional stage'}${date ? ' · ' + dateLong(date) : ''} · ${d.title}`);
     lines.push(`Sleep: ${STOPS[d.to].name}, ${metres(d.sleep)}`);
     if (e.s) lines.push(`Evening altitude check: ${e.s.reduce((a, b) => a + b, 0)} of 12`);
     if (e.note) lines.push('', e.note.trim());
@@ -133,7 +138,7 @@ export async function mount(root) {
     if (tab === 'getting') {
       return html`
         <ol class="timeline">
-          ${DOOR_TO_DOOR.map((leg) => {
+          ${(DOOR_TO_DOOR[PLAN.id] || []).map((leg) => {
             const date = leg.day ? dateOf(leg.day) : null;
             return html`<li><p class="when">${leg.when}${date ? ' · ' + dateShort(date) : ''}</p><p class="what">${leg.what}</p><p class="muted small">${leg.text}</p>${leg.day ? html`<button class="linkbtn" type="button" data-open-day="${leg.day}" style="margin-top:8px;color:var(--accent)">Open day ${leg.day}</button>` : ''}</li>`;
           })}
@@ -182,6 +187,7 @@ export async function mount(root) {
       toast('Route saved. Open the file in your map app.');
     } else if (t.dataset.journalExport !== undefined) exportJournal();
     else if (t.dataset.openDay) openDay(Number(t.dataset.openDay));
+    else if (t.dataset.openStage) openStage(t.dataset.openStage);
   });
   root.addEventListener('change', (e) => {
     if (e.target.dataset.check) {

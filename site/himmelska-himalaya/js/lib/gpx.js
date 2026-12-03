@@ -11,7 +11,7 @@ export function buildGpx() {
     })
     .join('\n');
   const tracks = data.route.legs
-    .filter((leg) => leg.mode === 'trek')
+    .filter((leg) => leg.mode === 'trek' && leg.day)
     .map((leg) => {
       const d = DAYS[leg.day - 1];
       const points = leg.line.map((p) => `      <trkpt lat="${p[1]}" lon="${p[0]}"><ele>${p[2]}</ele></trkpt>`).join('\n');

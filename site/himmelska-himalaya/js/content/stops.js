@@ -52,8 +52,11 @@ export const STOPS = {
   nayapul: { name: 'Nayapul', lon: 83.7679, lat: 28.2981, ele: 1070, kind: 'village' },
   // side trips
   icelake: { name: 'Ice Lake', lon: 84.0614, lat: 28.6797, ele: 4600, kind: 'lake' },
-  tilicholake: { name: 'Tilicho Lake', lon: 83.8527, lat: 28.6911, ele: 4919, kind: 'lake' },
+  // At the eastern shore, where the trail reaches the lake.
+  tilicholake: { name: 'Tilicho Lake', lon: 83.8645, lat: 28.6777, ele: 4919, kind: 'lake' },
   khangsar: { name: 'Khangsar', lon: 83.9734, lat: 28.6697, ele: 3745, kind: 'village' },
+  shreekharka: { name: 'Shree Kharka', lon: 83.9532, lat: 28.6804, ele: 4060, kind: 'camp' },
+  tilichobc: { name: 'Tilicho Base Camp', lon: 83.9069, lat: 28.6802, ele: 4150, kind: 'camp' },
 };
 
 export const PEAKS = [
@@ -84,19 +87,24 @@ export const PEAKS = [
  * legs and draws straight links for `drive` and `fly`.
  */
 export const LEGS = [
-  { day: 3, mode: 'drive', path: ['kathmandu', 'besisahar', 'bhulbhule', 'syange', 'jagat'] },
-  { day: 4, mode: 'trek', path: ['jagat', 'chamje', 'tal', 'dharapani'] },
-  { day: 5, mode: 'trek', path: ['dharapani', 'danaque', 'timang', 'koto', 'chame'] },
-  { day: 6, mode: 'trek', path: ['chame', 'bhratang', 'dhukurpokhari', 'upperpisang'] },
-  { day: 7, mode: 'trek', path: ['upperpisang', 'ghyaru', 'ngawal', 'braga', 'manang'] },
-  { day: 9, mode: 'trek', path: ['manang', 'gunsang', 'yakkharka'] },
-  { day: 10, mode: 'trek', path: ['yakkharka', 'ledar', 'thorongphedi'] },
-  { day: 11, mode: 'trek', path: ['thorongphedi', 'highcamp', 'thorongla', 'muktinath'] },
-  { day: 12, mode: 'trek', path: ['muktinath', 'jharkot', 'kagbeni', 'jomsom'] },
-  { day: 13, mode: 'trek', path: ['jomsom', 'marpha'] },
-  { day: 13, mode: 'drive', path: ['marpha', 'tukuche', 'kalopani', 'ghasa', 'tatopani'] },
-  { day: 14, mode: 'trek', path: ['tatopani', 'shikha', 'ghorepani'] },
-  { day: 15, mode: 'trek', path: ['ghorepani', 'poonhill', 'ghorepani', 'ulleri', 'birethanti', 'nayapul'] },
-  { day: 15, mode: 'drive', path: ['nayapul', 'pokhara'] },
-  { day: 17, mode: 'drive', path: ['pokhara', 'kathmandu'] },
+  { stage: 'drive-jagat', mode: 'drive', path: ['kathmandu', 'besisahar', 'bhulbhule', 'syange', 'jagat'] },
+  { stage: 'jagat-dharapani', mode: 'trek', path: ['jagat', 'chamje', 'tal', 'dharapani'] },
+  { stage: 'dharapani-chame', mode: 'trek', path: ['dharapani', 'danaque', 'timang', 'koto', 'chame'] },
+  { stage: 'chame-pisang', mode: 'trek', path: ['chame', 'bhratang', 'dhukurpokhari', 'upperpisang'] },
+  { stage: 'pisang-manang', mode: 'trek', path: ['upperpisang', 'ghyaru', 'ngawal', 'braga', 'manang'] },
+  { stage: 'manang-yakkharka', mode: 'trek', path: ['manang', 'gunsang', 'yakkharka'] },
+  { stage: 'yakkharka-phedi', mode: 'trek', path: ['yakkharka', 'ledar', 'thorongphedi'] },
+  { stage: 'thorongla', mode: 'trek', path: ['thorongphedi', 'highcamp', 'thorongla', 'muktinath'] },
+  { stage: 'muktinath-jomsom', mode: 'trek', path: ['muktinath', 'jharkot', 'kagbeni', 'jomsom'] },
+  { stage: 'jomsom-tatopani', mode: 'trek', path: ['jomsom', 'marpha'] },
+  { stage: 'jomsom-tatopani', mode: 'drive', path: ['marpha', 'tukuche', 'kalopani', 'ghasa', 'tatopani'] },
+  { stage: 'tatopani-ghorepani', mode: 'trek', path: ['tatopani', 'shikha', 'ghorepani'] },
+  { stage: 'poonhill-pokhara', mode: 'trek', path: ['ghorepani', 'poonhill', 'ghorepani', 'ulleri', 'birethanti', 'nayapul'] },
+  { stage: 'poonhill-pokhara', mode: 'drive', path: ['nayapul', 'pokhara'] },
+  { stage: 'pokhara-ktm', mode: 'drive', path: ['pokhara', 'kathmandu'] },
+  { stage: 'drive-dharapani', mode: 'drive', path: ['kathmandu', 'besisahar', 'bhulbhule', 'syange', 'jagat', 'tal', 'dharapani'] },
+  { stage: 'manang-shreekharka', mode: 'trek', path: ['manang', 'khangsar', 'shreekharka'] },
+  { stage: 'shreekharka-tilichobc', mode: 'trek', path: ['shreekharka', 'tilichobc'] },
+  { stage: 'tilicho-lake', mode: 'trek', path: ['tilichobc', 'tilicholake', 'tilichobc', 'shreekharka'] },
+  { stage: 'shreekharka-yakkharka', mode: 'trek', path: ['shreekharka', 'khangsar', 'yakkharka'] },
 ];

@@ -1,7 +1,7 @@
 // Which stage is it today? Counted in Nepal time, so a phone that is still on
 // home time (or has just landed) agrees with the trail.
 import { parseISO, daysBetween } from '../util.js';
-import { TRIP } from '../content/itinerary.js';
+import { TRIP } from '../data.js';
 
 const NEPAL = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kathmandu', year: 'numeric', month: '2-digit', day: '2-digit' });
 

@@ -1,12 +1,12 @@
 // "Days": the itinerary. A list on phones, cards with relief views on wide screens.
 import { html, $, $$, metres, dateShort, dateLong, pad2 } from '../util.js';
 import { store } from '../store.js';
-import { DAYS, TRIP, dateOf } from '../data.js';
+import { DAYS, TRIP, PLAN, PLANS, OPTIONAL, dateOf, setPlan } from '../data.js';
 import { KINDS } from '../content/itinerary.js';
 import { VARIANTS } from '../content/guide.js';
 import { tripState } from '../lib/tripday.js';
 import { drawDayStill } from '../terrain/scene.js';
-import { openDay } from './daysheet.js';
+import { openDay, openStage } from './daysheet.js';
 import { datesDialog } from '../ui/shell.js';
 
 const narrow = () => matchMedia('(max-width: 760px)').matches;
@@ -14,13 +14,13 @@ const tone = (d) => (d.kind === 'pass' ? 'warn' : d.kind === 'rest' ? 'ice' : ''
 const title = (d) => (d.kind === 'city' || d.kind === 'rest' ? d.title : d.route);
 
 function row(d, today) {
-  const date = dateOf(d.n);
+  const date = d.n ? dateOf(d.n) : null;
   const facts = [date ? dateShort(date) : '', d.km, d.hours].filter((s) => s && s !== '0 km');
   return html`
-    <li><button class="dayrow${d.n === today ? ' is-today' : ''}${d.n === store.state.day ? ' is-selected' : ''}" type="button" data-open="${d.n}" id="day-${d.n}">
-      <span class="n num">${pad2(d.n)}</span>
+    <li><button class="dayrow${d.n && d.n === today ? ' is-today' : ''}${d.n && d.n === store.state.day ? ' is-selected' : ''}${d.n ? '' : ' is-optional'}" type="button" ${d.n ? html`data-open="${d.n}" id="day-${d.n}"` : html`data-stage="${d.id}"`}>
+      <span class="n num">${d.n ? pad2(d.n) : '+'}</span>
       <span class="dr-main"><b>${title(d)}</b><span class="small muted">${facts.join(' · ')}</span></span>
-      <span class="dr-side">${d.n === today ? html`<span class="chip accent">Today</span>` : html`<span class="chip ${tone(d)}">${KINDS[d.kind]}</span>`}<span class="small muted">${metres(d.sleep)}</span></span>
+      <span class="dr-side">${d.n && d.n === today ? html`<span class="chip accent">Today</span>` : html`<span class="chip ${tone(d)}">${KINDS[d.kind]}</span>`}<span class="small muted">${metres(d.sleep)}</span></span>
     </button></li>`;
 }
 
@@ -61,9 +61,12 @@ export async function mount(root) {
       <div class="wrap">
         <section class="section">
           <div class="section-head">
-            <p class="eyebrow dim">${TRIP.days} days · ${TRIP.trekDays} on the trail</p>
+            <p class="eyebrow dim">${TRIP.days} days · ${TRIP.trekDays} on the trail · about ${TRIP.walkKm} km on foot</p>
             <h1 class="display">Days</h1>
-            <p class="lede">Kathmandu to Kathmandu. Tap a day for the plan. Distances and times are typical: yours will differ.</p>
+            <p class="lede">${PLAN.short}. Tap a day for the plan. Distances and times are typical: yours will differ.</p>
+            <div class="seg planseg" role="group" aria-label="Plan">
+              ${Object.values(PLANS).map((p) => html`<button type="button" data-plan="${p.id}" aria-pressed="${String(p.id === PLAN.id)}">${p.name}</button>`)}
+            </div>
           </div>
           <p class="small muted" style="margin-bottom:18px">${start
             ? html`${dateLong(start)} to ${dateLong(dateOf(TRIP.days))}. Thorong La: <b>${dateLong(dateOf(TRIP.passDay))}</b>.`
@@ -72,6 +75,18 @@ export async function mount(root) {
           ${list ? html`<ul class="dayrows">${DAYS.map((d) => row(d, today))}</ul>` : html`<div class="daygrid">${DAYS.map((d) => card(d, today))}</div>`}
         </section>
 
+        ${OPTIONAL.length ? html`<section class="section">
+          <div class="section-head">
+            <h2 class="h2">Optional, with more time</h2>
+            <p class="lede">Not in the plan. Add them if you have days to spare.</p>
+          </div>
+          ${OPTIONAL.map((g) => html`<div class="optgroup">
+            <h3 class="h3">${g.title}</h3>
+            <p class="muted small">${g.note}</p>
+            <ul class="dayrows">${g.stages.map((d) => row(d, 0))}</ul>
+          </div>`)}
+        </section>` : ''}
+
         <section class="section">
           <div class="card">
             <h2 class="h3">On the trail</h2>
@@ -79,7 +94,7 @@ export async function mount(root) {
           </div>
           <h2 class="h3" style="margin:26px 0 12px">Other ways to walk it</h2>
           <div class="grid three">
-            ${VARIANTS.map((v) => html`<div class="card"><h3 class="h4">${v.title}</h3><p class="muted small">${v.text}</p></div>`)}
+            ${(VARIANTS[PLAN.id] || []).map((v) => html`<div class="card"><h3 class="h4">${v.title}</h3><p class="muted small">${v.text}</p></div>`)}
           </div>
         </section>
       </div>`;
@@ -107,6 +122,10 @@ export async function mount(root) {
     const t = e.target.closest('button');
     if (!t) return;
     if (t.dataset.open) openDay(Number(t.dataset.open));
+    else if (t.dataset.stage) openStage(t.dataset.stage);
+    else if (t.dataset.plan && t.dataset.plan !== PLAN.id) {
+      if (confirm(`Switch to the plan "${PLANS[t.dataset.plan].name}"? Day numbers change. Your dates, ticks and journal stay.`)) setPlan(t.dataset.plan);
+    }
     else if (t.id === 'd-dates') datesDialog();
   });
 

@@ -44,7 +44,7 @@ function banner(st, n) {
 }
 
 function dayCard(st, n) {
-  const d = dayOf(n), x = DETAILS[n] || {};
+  const d = dayOf(n), x = DETAILS[d.id] || {};
   const w = walked(n);
   const to = STOPS[d.to];
   const prev = n > 1 ? DAYS[n - 2] : null;
@@ -77,6 +77,7 @@ function dayCard(st, n) {
       ${sun
         ? html`<p class="small muted">Light at ${to.name}: sunrise ${clock(sun.sunrise)}, sunset ${clock(sun.sunset)}, dark by ${clock(sun.dusk)}.</p>`
         : html`<p class="small faint">Set your dates for sunrise and sunset.</p>`}
+      ${!next ? html`<p class="small muted">Last day of the plan. With more time, see the optional stages under <a href="#/days">Days</a>.</p>` : ''}
       ${next ? html`<p class="small muted">Tomorrow: ${next.route}${next.km && next.km !== '0 km' ? ' · ' + next.km : ''}${next.hours && !/^(Free|Arrival|Departure|No trail)/.test(next.hours) ? ' · ' + next.hours : ''}</p>` : ''}
       <div class="stepper">
         <button class="btn btn-sm" type="button" data-step="-1"${n <= 1 ? ' disabled' : ''}>‹ Day ${Math.max(1, n - 1)}</button>

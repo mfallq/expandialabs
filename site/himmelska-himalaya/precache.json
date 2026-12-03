@@ -1,5 +1,5 @@
 {
-  "version": "87c9809fb04a",
+  "version": "ad9e104a1764",
   "files": [
     {
       "url": "./",
@@ -7,7 +7,7 @@
     },
     {
       "url": "index.html",
-      "hash": "0939cf3eba5c"
+      "hash": "dd134fb222d5"
     },
     {
       "url": "manifest.webmanifest",
@@ -15,47 +15,51 @@
     },
     {
       "url": "css/styles.css",
-      "hash": "50e6cec8f9fa"
+      "hash": "97be6ea474fa"
     },
     {
       "url": "js/content/details-a.js",
-      "hash": "a401233f57f3"
+      "hash": "4ebf73f22021"
     },
     {
       "url": "js/content/details-b.js",
-      "hash": "b4a18e10169a"
+      "hash": "d458fdeb9920"
+    },
+    {
+      "url": "js/content/details-t.js",
+      "hash": "dcc07d9f4215"
     },
     {
       "url": "js/content/details.js",
-      "hash": "09e859a0206e"
+      "hash": "9e98610ab81a"
     },
     {
       "url": "js/content/guide.js",
-      "hash": "fa0f9a7cb892"
+      "hash": "93cc408356d2"
     },
     {
       "url": "js/content/itinerary.js",
-      "hash": "23b64083d52b"
+      "hash": "4d37f7a8914f"
     },
     {
       "url": "js/content/key.js",
-      "hash": "309968026ea7"
+      "hash": "7d2972450f87"
     },
     {
       "url": "js/content/stops.js",
-      "hash": "a61720f00643"
+      "hash": "a846da5538ce"
     },
     {
       "url": "js/data.js",
-      "hash": "565153072e58"
+      "hash": "0ed0f68e7be6"
     },
     {
       "url": "js/lib/gpx.js",
-      "hash": "80c547573328"
+      "hash": "90a827b748df"
     },
     {
       "url": "js/lib/locate.js",
-      "hash": "22311f20ddaf"
+      "hash": "b0d75a857298"
     },
     {
       "url": "js/lib/sun.js",
@@ -63,15 +67,15 @@
     },
     {
       "url": "js/lib/track.js",
-      "hash": "105fdcd6f895"
+      "hash": "9b0398e6b186"
     },
     {
       "url": "js/lib/tripday.js",
-      "hash": "5039664f7c16"
+      "hash": "856d50e4d27f"
     },
     {
       "url": "js/main.js",
-      "hash": "15813a2af137"
+      "hash": "d069af080568"
     },
     {
       "url": "js/offline.js",
@@ -79,7 +83,7 @@
     },
     {
       "url": "js/store.js",
-      "hash": "fa4c7bb80166"
+      "hash": "1c5ec1580238"
     },
     {
       "url": "js/terrain/dem.js",
@@ -87,7 +91,7 @@
     },
     {
       "url": "js/terrain/paint.js",
-      "hash": "bace7cfe3aff"
+      "hash": "323b8230be94"
     },
     {
       "url": "js/terrain/relief.js",
@@ -95,7 +99,7 @@
     },
     {
       "url": "js/terrain/scene.js",
-      "hash": "9d80577b79d4"
+      "hash": "7b4cdd9b9295"
     },
     {
       "url": "js/theme.js",
@@ -103,11 +107,11 @@
     },
     {
       "url": "js/ui/emergency.js",
-      "hash": "e1b8f1cf243e"
+      "hash": "83b5c39ba305"
     },
     {
       "url": "js/ui/shell.js",
-      "hash": "a333288aeaeb"
+      "hash": "199ccee400c7"
     },
     {
       "url": "js/util.js",
@@ -115,27 +119,27 @@
     },
     {
       "url": "js/views/altitude.js",
-      "hash": "9c8e4ff86fa2"
+      "hash": "e0e1ee84dc23"
     },
     {
       "url": "js/views/days.js",
-      "hash": "b3d63a5f0ffc"
+      "hash": "8ff089830bd9"
     },
     {
       "url": "js/views/daysheet.js",
-      "hash": "e8c7e873e67c"
+      "hash": "c75bcc3b05a4"
     },
     {
       "url": "js/views/journey.js",
-      "hash": "8076179a26a8"
+      "hash": "094f66587119"
     },
     {
       "url": "js/views/map.js",
-      "hash": "6961d409b4a1"
+      "hash": "679508a5c595"
     },
     {
       "url": "js/views/prepare.js",
-      "hash": "fcd86e4bcb12"
+      "hash": "b8c697713757"
     },
     {
       "url": "js/views/terrain.js",
@@ -143,7 +147,7 @@
     },
     {
       "url": "js/views/today.js",
-      "hash": "dcaa0034197f"
+      "hash": "822fb272d301"
     },
     {
       "url": "data/land.json",
@@ -151,11 +155,11 @@
     },
     {
       "url": "data/pois.json",
-      "hash": "c10fcb96936c"
+      "hash": "8a85d90842d7"
     },
     {
       "url": "data/route.json",
-      "hash": "c2f993f1b95c"
+      "hash": "68dce3657d4f"
     },
     {
       "url": "data/terrain.json",

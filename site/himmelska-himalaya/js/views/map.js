@@ -1,9 +1,9 @@
 // "Map": a flat map of the trail with your position, and the 3D relief as a second mode.
 // The flat map works without WebGL and without a connection. Your position is
 // read from the phone's GPS when you ask for it, and is never stored or sent.
-import { html, $, $$, clamp, download, toast, haversine, metres } from '../util.js';
+import { html, $, $$, clamp, download, toast, metres } from '../util.js';
 import { store } from '../store.js';
-import { data, loadPois, DAYS, STOPS, legsOf, stopsOf } from '../data.js';
+import { data, loadPois, DAYS, STOPS, legsOf, stopsOf, day as dayOf } from '../data.js';
 import { getDem } from '../terrain/dem.js';
 import { paintLandcover } from '../terrain/paint.js';
 import { buildGpx } from '../lib/gpx.js';
@@ -158,7 +158,8 @@ export class FieldMap {
     ctx.lineJoin = ctx.lineCap = 'round';
     for (const pass of [0, 1]) {
       for (const leg of data.route.legs) {
-        const sel = leg.day === this.day;
+        const sel = leg.day && leg.day === this.day;
+        ctx.globalAlpha = leg.day ? 1 : 0.45; // optional stages, outside the plan
         ctx.beginPath();
         leg.line.forEach((p, i) => {
           const [x, y] = this.screen(p[0], p[1]);
@@ -176,6 +177,7 @@ export class FieldMap {
       }
     }
     ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
 
     // places, clustered while zoomed out
     this._hits = [];
@@ -330,7 +332,8 @@ async function mount2d(root) {
   const state = { cats: new Set(), query: '', scope: 'day' };
   const trekDayOf = (n) => {
     if (legsOf(n).some((l) => l.mode === 'trek')) return n;
-    return n === 8 ? 7 : 0; // the rest day in Manang looks at the day that arrives there
+    // a rest day looks at the day that arrived there
+    return dayOf(n).kind === 'rest' && n > 1 && legsOf(n - 1).some((l) => l.mode === 'trek') ? n - 1 : 0;
   };
   const trekDay = () => trekDayOf(store.state.day);
   if (!trekDay()) state.scope = 'all';
@@ -375,7 +378,7 @@ async function mount2d(root) {
     $('#f-listcount', root).textContent = `${Math.min(items.length, 120)} of ${items.length}`;
     $('#f-list', root).innerHTML = html`${items.slice(0, 120).map((it) => {
       const c = pois.categories[it[2]];
-      return html`<button type="button" data-poi="${pois.items.indexOf(it)}"><i style="width:12px;height:12px;border-radius:50%;background:${c.color};display:block"></i><span><b>${it[3] || c.label}</b><br><span class="small faint">${it[3] ? c.label + ' · ' : ''}day ${it[4]}</span></span><span class="small faint">→</span></button>`;
+      return html`<button type="button" data-poi="${pois.items.indexOf(it)}"><i style="width:12px;height:12px;border-radius:50%;background:${c.color};display:block"></i><span><b>${it[3] || c.label}</b><br><span class="small faint">${it[3] ? c.label + ' · ' : ''}${it[4] ? 'day ' + it[4] : 'optional stage'}</span></span><span class="small faint">→</span></button>`;
     })}`;
     if (fit) frame(state.scope === 'day' ? 'day' : 'all');
     else map.draw();
@@ -395,7 +398,7 @@ async function mount2d(root) {
     card.innerHTML = html`
       <div class="toolbar"><span class="chip" style="border-color:${c.color};color:${c.color}">${c.label}</span><button class="linkbtn" type="button" data-card-close aria-label="Close">Close</button></div>
       <h3 class="h4" style="font-size:16px">${it[3] || c.label}</h3>
-      <p class="small muted">Day ${it[4]} · ${near ? (near.km < 0.3 ? `in ${near.stop.name}` : `${near.km.toFixed(1)} km from ${near.stop.name}`) : ''}</p>
+      <p class="small muted">${it[4] ? 'Day ' + it[4] : 'Optional stage'} · ${near ? (near.km < 0.3 ? `in ${near.stop.name}` : `${near.km.toFixed(1)} km from ${near.stop.name}`) : ''}</p>
       <p class="small faint">${it[1].toFixed(5)}, ${it[0].toFixed(5)}</p>
       <div class="chips"><button class="btn btn-sm" type="button" data-copy="${it[1].toFixed(5)}, ${it[0].toFixed(5)}">Copy position</button>
       <a class="btn btn-sm" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${it[1]}&mlon=${it[0]}#map=17/${it[1]}/${it[0]}">OpenStreetMap ↗</a></div>`;
